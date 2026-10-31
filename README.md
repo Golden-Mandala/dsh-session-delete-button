@@ -1,4 +1,4 @@
-<p><img src="./icon.svg" width="48" height="48" alt="dsh-session-delete icon"></p>
+<p><img src="./icon.svg" width="48" height="48" alt="dsh-session-delete-button icon"></p>
 
 # dsh-session-delete-button
 
@@ -34,12 +34,11 @@
 
 ### GitHub 或本地安装
 
-如果你的 DSH 环境提供 `dsh` CLI，可使用以下方式；将 `YOUR_GITHUB_USER`、profile 和路径替换为自己的值：
+如果你的 DSH 环境提供 `dsh` CLI，可使用以下方式；将 profile 和本地路径替换为自己的值：
 
 ```sh
-# 项目上传到 GitHub 后；建议固定已审查的 tag 或 commit
-# 此示例不会假定仓库或 v1.0.0 标签已经存在
-dsh plugin --profile desktop add github:YOUR_GITHUB_USER/dsh-session-delete-button#v1.0.0
+# GitHub 仓库；需要可复现安装时，请在末尾固定已审查的 tag 或 commit
+dsh plugin --profile desktop add github:Golden-Mandala/dsh-session-delete-button
 
 # 本地目录
 dsh plugin --profile desktop add file:C:/path/to/dsh-session-delete-button
@@ -50,7 +49,7 @@ dsh plugin --profile desktop add C:/path/to/dsh-session-delete-button-1.0.0.tgz
 
 安装后在插件管理器确认已经启用，按 DSH 提示应用配置并刷新页面。没有 CLI 的桌面环境请使用插件管理器；不要手工编辑 profile 的插件清单。
 
-已经安装其它会话删除插件时，**先停用旧插件**，避免出现重复入口或共用工具冲突。
+从旧包名 `dsh-session-delete` 迁移，或已经安装其它会话删除插件时，**先停用并卸载旧包**，再安装本插件。`dsh-session-delete-button` 是新的包与 Bundle 标识，DSH 不会自动用它覆盖旧包；同时启用会造成重复入口或共用工具冲突。
 
 ## 使用
 
@@ -126,7 +125,7 @@ pnpm pack --pack-destination artifacts
 
 打包前自动构建并检查，生成 `dsh-session-delete-button-1.0.0.tgz`。安装包只含运行入口、契约、适配器、元数据、图标、README 与许可证；**不含测试、开发脚本、依赖缓存、调试记录或会话历史**。GitHub 源码仓库则保留必要的测试、构建脚本和锁文件。
 
-将**本目录作为 GitHub 仓库根目录**上传，不要上传上一级开发工作区或安装的依赖目录。首次发布时，把上面的 GitHub 安装示例替换为自己的仓库，并创建对应 tag；本项目不会自动创建仓库、提交或推送。
+将**本目录作为 GitHub 仓库根目录**上传，不要上传上一级开发工作区或安装的依赖目录。发布新版本时建议创建对应 tag，并让使用者固定已审查的 tag 或 commit；本项目不会自动创建提交、标签或推送。
 
 ## 卸载
 

@@ -1,12 +1,12 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-session-delete',
+  id: 'dsh-session-delete-button',
   factory(require) {
     const React = require('react');
     const { Tooltip } = require('@deepseek-ai/dsh-client-ui-primitives');
     const h = React.createElement;
     /** Pure, shared wire contract. The Client build embeds this exact function. */
 function makeRemoteContribution() {
-  const packageName = 'dsh-session-delete';
+  const packageName = 'dsh-session-delete-button';
   const closedRequest = fields => ({
     parse(input) {
       if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('Request must be a JSON object.');
@@ -54,7 +54,7 @@ function makeRemoteContribution() {
   return { package: packageName, descriptors };
 }
 
-    const ns = 'dsh-session-delete';
+    const ns = 'dsh-session-delete-button';
     const dictionaries = {
       zh: {
         delete: '删除会话', heading: '删除会话', loading: '正在核对删除范围…', deleting: '正在删除会话数据…',
@@ -208,8 +208,8 @@ function makeRemoteContribution() {
                 confirmStage ? h('button', { type:'button', className:'ds-session-delete-danger', disabled:running, title:running ? t('running') : undefined, onClick:() => { if (!running) remove(); } }, t('confirm')) : null)));
         }
         for (const [slot,id,order,component] of [
-          ['sidebar.workspaces.session.row.action','dsh-session-delete.row.simple-confirm-v3',150,RowAction],
-          ['shell.overlay','dsh-session-delete.confirm.simple-confirm-v3',200,Overlay],
+          ['sidebar.workspaces.session.row.action','dsh-session-delete-button.row.simple-confirm-v3',150,RowAction],
+          ['shell.overlay','dsh-session-delete-button.confirm.simple-confirm-v3',200,Overlay],
         ]) ctx.slots.inject(slot, () => ctx.slots.register({ name:slot, id, order, label:() => t('delete') }, component));
         });
       },

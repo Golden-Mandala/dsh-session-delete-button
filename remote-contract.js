@@ -1,6 +1,6 @@
 /** Pure, shared wire contract. The Client build embeds this exact function. */
 export function makeRemoteContribution() {
-  const packageName = 'dsh-session-delete';
+  const packageName = 'dsh-session-delete-button';
   const closedRequest = fields => ({
     parse(input) {
       if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('Request must be a JSON object.');

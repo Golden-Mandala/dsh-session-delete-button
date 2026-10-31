@@ -1,11 +1,11 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-session-delete',
+  id: 'dsh-session-delete-button',
   factory(require) {
     const React = require('react');
     const { Tooltip } = require('@deepseek-ai/dsh-client-ui-primitives');
     const h = React.createElement;
     /*__SHARED_REMOTE_CONTRACT__*/
-    const ns = 'dsh-session-delete';
+    const ns = 'dsh-session-delete-button';
     const dictionaries = {
       zh: {
         delete: '删除会话', heading: '删除会话', loading: '正在核对删除范围…', deleting: '正在删除会话数据…',
@@ -159,8 +159,8 @@ window.__ModuleLoader__.load({
                 confirmStage ? h('button', { type:'button', className:'ds-session-delete-danger', disabled:running, title:running ? t('running') : undefined, onClick:() => { if (!running) remove(); } }, t('confirm')) : null)));
         }
         for (const [slot,id,order,component] of [
-          ['sidebar.workspaces.session.row.action','dsh-session-delete.row.simple-confirm-v3',150,RowAction],
-          ['shell.overlay','dsh-session-delete.confirm.simple-confirm-v3',200,Overlay],
+          ['sidebar.workspaces.session.row.action','dsh-session-delete-button.row.simple-confirm-v3',150,RowAction],
+          ['shell.overlay','dsh-session-delete-button.confirm.simple-confirm-v3',200,Overlay],
         ]) ctx.slots.inject(slot, () => ctx.slots.register({ name:slot, id, order, label:() => t('delete') }, component));
         });
       },

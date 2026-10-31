@@ -20,10 +20,16 @@ const sourceFiles = [
   'tests/client-remote.test.mjs', 'tests/deletion.test.mjs',
 ];
 
-assert.equal(manifest.name, 'dsh-session-delete');
+assert.equal(manifest.name, 'dsh-session-delete-button');
 assert.notEqual(manifest.private, true);
 assert.equal(manifest.license, 'MIT');
 assert.equal(manifest.type, 'module');
+assert.deepEqual(manifest.repository, {
+  type: 'git',
+  url: 'git+https://github.com/Golden-Mandala/dsh-session-delete-button.git',
+});
+assert.equal(manifest.homepage, 'https://github.com/Golden-Mandala/dsh-session-delete-button#readme');
+assert.equal(manifest.bugs.url, 'https://github.com/Golden-Mandala/dsh-session-delete-button/issues');
 assert.equal(manifest.engines.dsh, '0.2.1-rc.5');
 assert.deepEqual(manifest.os, ['win32']);
 assert.deepEqual(manifest.cpu, ['x64']);
@@ -53,9 +59,9 @@ const contract = (await readFile(join(root, 'remote-contract.js'), 'utf8'))
 const client = await readFile(join(root, 'client.js'), 'utf8');
 assert.equal(client, source.replace('/*__SHARED_REMOTE_CONTRACT__*/', contract));
 assert(!client.includes('/*__SHARED_REMOTE_CONTRACT__*/'));
-assert(client.includes("id: 'dsh-session-delete'"));
-assert(client.includes("['sidebar.workspaces.session.row.action','dsh-session-delete.row.simple-confirm-v3',150,RowAction]"));
-assert(client.includes('dsh-session-delete.confirm.simple-confirm-v3'));
+assert(client.includes("id: 'dsh-session-delete-button'"));
+assert(client.includes("['sidebar.workspaces.session.row.action','dsh-session-delete-button.row.simple-confirm-v3',150,RowAction]"));
+assert(client.includes('dsh-session-delete-button.confirm.simple-confirm-v3'));
 assert(client.includes('.ds-session-delete-dialog::backdrop{background:transparent;backdrop-filter:none}'));
 assert(client.includes("tooltip: '仅删除会话信息，保留工作区文件'"));
 assert(client.includes("running: '正在运行的不能删除'"));
@@ -80,20 +86,21 @@ for (const descriptor of contribution.descriptors) {
   }
 }
 const host = await readFile(join(root, 'index.js'), 'utf8');
-assert(host.includes("export const name = 'dsh-session-delete';"));
+assert(host.includes("export const name = 'dsh-session-delete-button';"));
 assert(host.includes("name: 'session_records', deferLoading: true"));
 assert(!/measurePrompt|beforeTokens|afterTokens|tokenMeter|systemPrompt/.test(host));
 for (const language of ['en', 'zh']) {
   const locale = JSON.parse(await readFile(join(root, 'locale', `${language}.json`), 'utf8'));
-  assert(locale.meta.title.trim() && locale.meta.description.trim());
+  assert.equal(locale.meta.title, manifest.name);
+  assert(locale.meta.description.trim());
 }
 const icon = await readFile(join(root, 'icon.svg'), 'utf8');
 assert(icon.startsWith('<svg ') && icon.includes('viewBox="0 0 64 64"'));
 assert(!/\b(?:href|script|image)\b/i.test(icon));
 const patch = await readFile(join(root, 'cordis.patch.yml'), 'utf8');
 assert(/^\- insert:/m.test(patch));
-assert(patch.includes('id: dsh-session-delete'));
-assert(patch.includes("name: 'dsh-session-delete'"));
+assert(patch.includes('id: dsh-session-delete-button'));
+assert(patch.includes("name: 'dsh-session-delete-button'"));
 
 for (const file of sourceFiles) {
   const checked = spawnSync(process.execPath, ['--check', join(root, file)], { cwd: root, stdio: 'inherit' });

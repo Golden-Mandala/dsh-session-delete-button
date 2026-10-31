@@ -4,18 +4,18 @@ import { DeletionError, SessionDeletionEngine } from './core.js';
 import { RuntimeAdapter, original } from './runtime-adapter.js';
 import { makeRemoteContribution } from './remote-contract.js';
 
-export const name = 'dsh-session-delete';
+export const name = 'dsh-session-delete-button';
 export const inject = ['typert', 'tools', 'userQuestions', 'sessionPersistence', 'sessionQuery', 'agentLoop',
   'agents', 'sessions', 'workspaceRegistry', 'sessionProjectionCache', 'storageDomain', 'spillStore', 'schedule'];
 
 function remoteFailure(error) {
   if (error instanceof RemoteError) throw error;
-  throw new RemoteError(`dsh-session-delete/${(error.code ?? 'failed').toLowerCase().replaceAll('_', '-')}`,
+  throw new RemoteError(`dsh-session-delete-button/${(error.code ?? 'failed').toLowerCase().replaceAll('_', '-')}`,
     String(error.message ?? error), error instanceof DeletionError ? error.details : {});
 }
 
 export async function apply(ctx, config = {}) {
-  if (Object.keys(config).length) throw new Error('dsh-session-delete has no configurable deletion paths or confirmation bypasses.');
+  if (Object.keys(config).length) throw new Error('dsh-session-delete-button has no configurable deletion paths or confirmation bypasses.');
   const adapter = new RuntimeAdapter(ctx);
   ctx.effect(() => () => adapter.dispose(), 'sessionRecords.runtimeAdapter');
   await adapter.preflight();
@@ -29,7 +29,7 @@ export async function apply(ctx, config = {}) {
     constructor(context) { super(context, 'sessionRecords'); }
     owner() {
       const invocation = this.ctx.invocation;
-      if (invocation?.peer.principal.kind !== 'owner') throw new RemoteError('dsh-session-delete/owner-only', 'Only the signed-in owner can permanently delete sessions.', {});
+      if (invocation?.peer.principal.kind !== 'owner') throw new RemoteError('dsh-session-delete-button/owner-only', 'Only the signed-in owner can permanently delete sessions.', {});
       return invocation;
     }
     async prepare(input) {
@@ -107,5 +107,5 @@ export async function apply(ctx, config = {}) {
     },
   });
   ctx.effect(() => async () => { plans.clear(); await engine.dispose(); }, 'sessionRecords.quiescentDeletion');
-  ctx.logger.info('dsh-session-delete active: Windows x64 / DSH 0.2.1-rc.5 adapter preflight passed. Running sessions are protected. No session was deleted during activation.');
+  ctx.logger.info('dsh-session-delete-button active: Windows x64 / DSH 0.2.1-rc.5 adapter preflight passed. Running sessions are protected. No session was deleted during activation.');
 }

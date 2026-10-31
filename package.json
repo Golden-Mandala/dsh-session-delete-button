@@ -1,9 +1,17 @@
 {
-  "name": "dsh-session-delete",
+  "name": "dsh-session-delete-button",
   "version": "1.0.0",
   "description": "Permanently delete idle DeepSeek Harness sessions and their owned subagents; preserve project files and independent forks.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Golden-Mandala/dsh-session-delete-button.git"
+  },
+  "homepage": "https://github.com/Golden-Mandala/dsh-session-delete-button#readme",
+  "bugs": {
+    "url": "https://github.com/Golden-Mandala/dsh-session-delete-button/issues"
+  },
   "keywords": ["deepseek-harness", "dsh", "dsh-plugin", "session-delete", "session-management"],
   "os": ["win32"],
   "cpu": ["x64"],
