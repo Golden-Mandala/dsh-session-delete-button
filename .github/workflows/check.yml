@@ -1,0 +1,36 @@
+name: Check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: '11.28.5'
+      - name: Install without dependency lifecycle scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts --node-linker=hoisted
+      - name: Build client
+        run: pnpm run build
+      - name: Check source and package
+        run: pnpm run check
+      - name: Run isolated regressions
+        run: pnpm test
+      - name: Verify packaging
+        run: pnpm pack --pack-destination artifacts

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session Delete",
+    "description": "Adds permanent deletion next to Archive. Removes session logs, child-agent records, caches and session-owned files; preserves project workspaces."
+  }
+}

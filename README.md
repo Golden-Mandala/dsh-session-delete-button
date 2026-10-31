@@ -1,0 +1,151 @@
+<p><img src="./icon.svg" width="48" height="48" alt="dsh-session-delete icon"></p>
+
+# dsh-session-delete
+
+**在 DeepSeek Harness 中永久删除空闲会话，而不是仅仅归档。**
+
+在侧栏会话行的「归档」与「置顶」之间增加删除按钮。删除真实的本地会话日志、归属子代理记录、缓存和会话专属临时文件，**保留项目工作区和独立分叉**。
+
+> **兼容范围：Windows x64 / DSH `0.2.1-rc.5`。**
+> 这是针对该版本实现审查的适配器，不保证其它 DSH 版本、macOS、Linux 或 Windows ARM64 可用。不匹配的后端或生命周期会拒绝操作。
+>
+> **永久删除不可撤销，没有回收站。** 使用前请自行备份重要记录。文件移除并不等于 SSD、内存或备份的安全擦除。
+
+## 功能
+
+- 侧栏直接删除，不替换原有归档、置顶或新建功能。
+- 未运行、已结束、已归档的普通会话均可删除；运行中的会话及归属子代理禁止删除。
+- 普通 hover：「仅删除会话信息，保留工作区文件」；运行中 hover：「正在运行的不能删除」。
+- Hover 使用归档同款 DSH Tooltip，沿用主题的背景和圆角，支持禁用按钮提示。
+- 透明、不模糊的确认遮罩；仅展示标题、会话 ID、会话数量与日志文件统计。
+- 一次点击「确认删除」执行，无需输入文字或勾选声明。
+- 完整成功后自动关闭弹窗；失败或部分完成保留原因，不再弹出成功结果页。
+- 提供共用代理工具 `session_records`；代理删除仍必须取得真实用户的确认。
+
+## 安装
+
+### 桌面 GUI
+
+在当前 profile 的插件管理器中安装项目目录，或安装由本项目生成的 `.tgz` 包，然后启用插件。界面资源更新后刷新现有 DSH 页面即可，不需要启动另一个 Web 服务。
+
+使用本地源码目录安装前，先按下方「开发与测试」执行依赖安装、构建和检查，确保依赖与 [client.js](<client.js>) 已准备好；不要依赖被禁用的安装钩子替你生成入口。
+
+**目录安装可能采用链接方式。** 请保留安装时使用的目录及其依赖；移动或删除该目录可能使插件失效。希望与开发目录独立时，优先使用 `.tgz` 安装包。
+
+### GitHub 或本地安装
+
+如果你的 DSH 环境提供 `dsh` CLI，可使用以下方式；将 `YOUR_GITHUB_USER`、profile 和路径替换为自己的值：
+
+```sh
+# 项目上传到 GitHub 后；建议固定已审查的 tag 或 commit
+# 此示例不会假定仓库或 v1.0.0 标签已经存在
+dsh plugin --profile desktop add github:YOUR_GITHUB_USER/dsh-session-delete#v1.0.0
+
+# 本地目录
+dsh plugin --profile desktop add file:C:/path/to/dsh-session-delete
+
+# 独立安装包
+dsh plugin --profile desktop add C:/path/to/dsh-session-delete-1.0.0.tgz
+```
+
+安装后在插件管理器确认已经启用，按 DSH 提示应用配置并刷新页面。没有 CLI 的桌面环境请使用插件管理器；不要手工编辑 profile 的插件清单。
+
+已经安装其它会话删除插件时，**先停用旧插件**，避免出现重复入口或共用工具冲突。
+
+## 使用
+
+1. 鼠标移到要删除的会话行，点击红色垃圾桶。
+2. 核对标题、会话 ID、会话/子会话/当前活动数量，以及日志文件数量和大小。
+3. 点击「确认删除」。完整成功后弹窗自动关闭，列表随宿主通知更新。
+4. 如果失败或部分删除，保留的弹窗会展示原因；不要把部分完成当作已经清理干净。
+
+取消或 Escape 不会执行删除；删除进行中不能关闭弹窗或重复提交。
+
+「当前活动」统计指**已加载/驻留的对象**，不等于「正在运行」。运行判断另外检查模型生成、工具/交互等待、maintenance、后台任务与归属子代理。宿主在预览、关闭任务准入后及文件移除前都会复核，不能绕过 UI 强行删除运行中的目标。
+
+## 删除范围与明确保留
+
+| 数据 | 行为 |
+| --- | --- |
+| 所选会话及 `origin: subagent` 归属后代的 JSONL 日志目录 | 删除，包括该目录内历史版本、备份和会话本地文件 |
+| 会话哈希命名的本地 spill 临时输出 | 删除；不按日志中的任意文件路径执行删除 |
+| 投影 KV、历史准备缓存、冷日志备忘、迁移准备状态 | 清理所选会话的记录 |
+| 会话归属的提醒 | 清理完整 task 行，包括停用提醒及投递历史 |
+| 工作区的会话引用、归档和置顶记账 | 移除所选会话的引用，保留工作区本身 |
+| SQLite 搜索数据 | 使用索引拥有者的串行队列清理，执行 secure-delete、FTS 重建、VACUUM 与 WAL 截断 |
+| 项目源码、文档、工作区目录及其文件 | **保留** |
+| 独立 fork 及其复制历史、子分支 | **保留**，不沿运行时 ancestry 越过所有权边界 |
+| 共享附件、图片及派生对象 | **保留**；当前 DSH 没有可证明跨进程/配置全局独占的 GC 事务 |
+| 云端上传、外部备份、文件系统快照 | 不处理，无法撤销这些副本 |
+
+## 安全边界
+
+- 删除 RPC 仅允许已登录 owner。准备凭据绑定当前浏览器连接，三分钟有效、单次使用；失败后同样不能复用。
+- 不提供自定义删除根、任意路径或跳过确认的配置。
+- 使用 Windows no-reparse 句柄锁定已经核对的目录与祖先，按物理身份移除，不对重新解析的路径直接递归删除。
+- 目录链接、junction、路径别名、特殊文件和无法证明独占的硬链接会被拒绝。
+- 使用 DSH 的 Windows 日志租约；其它进程占用日志时拒绝清理。
+- 旧格式物理日志及相关分叉需要先由 DSH 正常打开，完成格式 v4 升级。
+- 子会话从叶子到父级移除；子目录失败时保留父记录用于核对和重试。
+- 任何日志、缓存、索引/WAL 或最终验证失败都返回错误或 `partial`。
+- 已经关闭的空闲生命周期不会自动恢复；删除前的归档/置顶状态会尽量恢复，恢复失败同样明确报告。
+
+更多安全报告说明见 [SECURITY.md](<SECURITY.md>)。
+
+### 代理工具
+
+`session_records` 默认只预览。`action: delete` 必须向真正的人提问，不能通过 `confirmed: true`、token 或额外参数跳过确认。归属子代理不能发起此人工确认。代理工具不能删除调用会话或其祖先；这些目标请通过侧栏处理。
+
+## 开发与测试
+
+推荐 **Windows x64、Node.js 24 与 pnpm 11.28.5**。全部运行依赖已精确声明，使用预编译的 Windows Koffi 包，不需要运行其安装脚本或另建原生测试依赖目录。
+
+[pnpm-workspace.yaml](<pnpm-workspace.yaml>) 只选择仓库根项目，固定 hoisted 布局并禁用执行脚本前的隐式重装；不设置 registry、个人缓存路径或凭据。依赖安装仍显式使用 `--ignore-scripts`，打包前的本项目构建/校验钩子则保留。
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts --node-linker=hoisted
+pnpm run build
+pnpm run check
+pnpm test
+```
+
+- `build` 将纯共享 wire 描述符嵌入浏览器入口；Host 与 Client 使用同一份严格契约。
+- `check` 检查语法、清单、资源、包名、模块标识与生成产物同步。
+- `test` 使用 Node 内置测试框架，不连接真实 DSH profile。
+- GitHub Actions 在 Windows / Node.js 24 执行检查、测试与打包。
+
+仓库保留 **50 项回归测试**：37 项删除/宿主保护测试、12 项 UI 交互测试、1 项真实 Cordis 注入生命周期测试。原生删除、junction/祖先调换及 SQLite FTS/WAL 验证使用随机隔离夹具；UI 测试使用实际 lazy factory 和确定性 React/dialog 夹具，**不等于浏览器像素或点击验收**。
+
+不会加载或删除现有真实会话。不要将测试夹具路径替换为自己的 DSH 会话存储目录。
+
+## 打包与发布
+
+```sh
+pnpm pack --pack-destination artifacts
+```
+
+打包前自动构建并检查，生成 `dsh-session-delete-1.0.0.tgz`。安装包只含运行入口、契约、适配器、元数据、图标、README 与许可证；**不含测试、开发脚本、依赖缓存、调试记录或会话历史**。GitHub 源码仓库则保留必要的测试、构建脚本和锁文件。
+
+将**本目录作为 GitHub 仓库根目录**上传，不要上传上一级开发工作区或安装的依赖目录。首次发布时，把上面的 GitHub 安装示例替换为自己的仓库，并创建对应 tag；本项目不会自动创建仓库、提交或推送。
+
+## 卸载
+
+等待删除操作结束后，在插件管理器停用并卸载；CLI 环境也可使用：
+
+```sh
+dsh plugin --profile desktop remove dsh-session-delete
+```
+
+卸载不会恢复已经删除的会话，也不会删除项目工作区。
+
+## English
+
+**dsh-session-delete** permanently removes idle DeepSeek Harness sessions and their owned subagents. It keeps project workspaces, independent forks and unverified shared attachments. Running work is rejected rather than stopped for deletion.
+
+Audited target: **Windows x64 / DSH `0.2.1-rc.5`**. One explicit confirmation is required; successful deletion closes the dialog automatically. Partial failures stay visible. There is no recycle bin, and file deletion is not secure erasure.
+
+The repository includes the prebuilt Client entry, a shared strict wire contract, build/package checks and 50 isolated regression tests. Dependencies are installed with scripts disabled. Do not run destructive tests against real session storage or enable multiple session-deletion plugins together.
+
+## License
+
+[MIT](<LICENSE>)。Koffi 也是 MIT 许可，第三方依赖遵循各自许可。

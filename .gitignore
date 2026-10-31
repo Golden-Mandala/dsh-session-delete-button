@@ -1,0 +1,31 @@
+# Installed dependencies and package-manager caches
+node_modules/
+.pnpm-store/
+.release-validation-store/
+
+# Generated disposable test data
+tests/fixtures/
+
+# Package outputs
+artifacts/
+*.tgz
+*.zip
+
+# Private local data and debug output
+.env
+.env.*
+*.log
+*.jsonl
+.session-reading-*
+.github-session-plugin-research-*
+coverage/
+.cache/
+
+# Editor/OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# client.js is generated but intentionally committed for build-free installation.
