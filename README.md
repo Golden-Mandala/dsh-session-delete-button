@@ -1,6 +1,6 @@
 <p><img src="./icon.svg" width="48" height="48" alt="dsh-session-delete icon"></p>
 
-# dsh-session-delete
+# dsh-session-delete-button
 
 **在 DeepSeek Harness 中永久删除空闲会话，而不是仅仅归档。**
 
@@ -39,13 +39,13 @@
 ```sh
 # 项目上传到 GitHub 后；建议固定已审查的 tag 或 commit
 # 此示例不会假定仓库或 v1.0.0 标签已经存在
-dsh plugin --profile desktop add github:YOUR_GITHUB_USER/dsh-session-delete#v1.0.0
+dsh plugin --profile desktop add github:YOUR_GITHUB_USER/dsh-session-delete-button#v1.0.0
 
 # 本地目录
-dsh plugin --profile desktop add file:C:/path/to/dsh-session-delete
+dsh plugin --profile desktop add file:C:/path/to/dsh-session-delete-button
 
 # 独立安装包
-dsh plugin --profile desktop add C:/path/to/dsh-session-delete-1.0.0.tgz
+dsh plugin --profile desktop add C:/path/to/dsh-session-delete-button-1.0.0.tgz
 ```
 
 安装后在插件管理器确认已经启用，按 DSH 提示应用配置并刷新页面。没有 CLI 的桌面环境请使用插件管理器；不要手工编辑 profile 的插件清单。
@@ -124,7 +124,7 @@ pnpm test
 pnpm pack --pack-destination artifacts
 ```
 
-打包前自动构建并检查，生成 `dsh-session-delete-1.0.0.tgz`。安装包只含运行入口、契约、适配器、元数据、图标、README 与许可证；**不含测试、开发脚本、依赖缓存、调试记录或会话历史**。GitHub 源码仓库则保留必要的测试、构建脚本和锁文件。
+打包前自动构建并检查，生成 `dsh-session-delete-button-1.0.0.tgz`。安装包只含运行入口、契约、适配器、元数据、图标、README 与许可证；**不含测试、开发脚本、依赖缓存、调试记录或会话历史**。GitHub 源码仓库则保留必要的测试、构建脚本和锁文件。
 
 将**本目录作为 GitHub 仓库根目录**上传，不要上传上一级开发工作区或安装的依赖目录。首次发布时，把上面的 GitHub 安装示例替换为自己的仓库，并创建对应 tag；本项目不会自动创建仓库、提交或推送。
 
@@ -133,14 +133,14 @@ pnpm pack --pack-destination artifacts
 等待删除操作结束后，在插件管理器停用并卸载；CLI 环境也可使用：
 
 ```sh
-dsh plugin --profile desktop remove dsh-session-delete
+dsh plugin --profile desktop remove dsh-session-delete-button
 ```
 
 卸载不会恢复已经删除的会话，也不会删除项目工作区。
 
 ## English
 
-**dsh-session-delete** permanently removes idle DeepSeek Harness sessions and their owned subagents. It keeps project workspaces, independent forks and unverified shared attachments. Running work is rejected rather than stopped for deletion.
+**dsh-session-delete-button** permanently removes idle DeepSeek Harness sessions and their owned subagents. It keeps project workspaces, independent forks and unverified shared attachments. Running work is rejected rather than stopped for deletion.
 
 Audited target: **Windows x64 / DSH `0.2.1-rc.5`**. One explicit confirmation is required; successful deletion closes the dialog automatically. Partial failures stay visible. There is no recycle bin, and file deletion is not secure erasure.
 
