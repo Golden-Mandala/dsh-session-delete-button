@@ -2,7 +2,7 @@
 
 ## Supported target
 
-This release is audited for **Windows x64, DSH 0.2.1-rc.5**, using the JSONL session persistence and SQLite query backends. Other runtimes or backends are not automatically supported; the adapter refuses unknown lifecycle/storage layouts.
+This release is audited for **Windows x64, DSH 0.2.2-rc.1**, using the JSONL session persistence and SQLite query backends. Other runtimes or backends are not automatically supported; the adapter refuses unknown lifecycle/storage layouts.
 
 ## Destructive operations
 
@@ -11,6 +11,10 @@ Session deletion is permanent and has no recycle bin. The plugin preserves proje
 Only an authenticated owner may request the deletion RPC. The UI uses an explicit confirmation and a short-lived, connection-bound, single-use prepared token. The agent tool separately requests a real human decision; delegated subagents cannot approve it themselves.
 
 Running sessions and their owned descendants are refused. Idle teardown does not grant permission to stop unrelated work. Partial failures remain visible and require investigation.
+
+In DSH 0.2.2-rc.1, reminder ownership follows `target.kind` and `target.sessionId`, not the acting/notification `involvedSessionIds`. Only tasks bound to the deleted Session are removed, through the Schedule owner's atomic batch. Independent Host-wide tasks, tasks targeting other Sessions, and their saved delivery history are preserved, including copies referring to the deleted Session. A pending reserved delivery blocks deletion rather than allowing the task to recreate a deleted identity later. The write fence permits legitimate not-yet-created `new_once` targets.
+
+The SessionStore announcement must be `complete` and quiescent before bare publication teardown. Unknown or older announcement layouts fail closed. The manifest deliberately pins one DSH prerelease; do not replace that constraint with a wildcard or grant a version exemption.
 
 ## Reporting a vulnerability
 

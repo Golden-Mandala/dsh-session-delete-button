@@ -115,18 +115,52 @@ export function fenceOwnedRecordWrites(unit, table, sessionIdOf, blocked, delete
   });
 }
 
+/** DSH 0.2.2 task ownership follows the target, never notification involvement. */
+export function scheduleSessionId(task) {
+  const target = task?.target;
+  if (target?.kind === 'new') return undefined;
+  if ((target?.kind === 'session' || target?.kind === 'new_once') && typeof target.sessionId === 'string' && target.sessionId.length) {
+    return target.sessionId;
+  }
+  throw new DeletionError('UNSUPPORTED_SCHEDULE', 'Unsupported reminder target. No reminder data was removed.');
+}
+
+/** Fence the durable boundary, before KvTable can reinsert a queued write in memory. */
+export function fenceScheduleRecordWrites(unit, blocked, deleted, exists) {
+  return wrapMethod(unit, 'putRecord', async function (method, args) {
+    if (args[0] === 'tasks') {
+      const task = args[2];
+      const targetId = scheduleSessionId(task);
+      const reject = () => {
+        for (const id of [targetId, task.pendingDelivery?.targetSessionId]) {
+          if (id !== undefined && (blocked.has(id) || deleted.has(id))) {
+            throw new DeletionError('SESSION_DELETING', 'A deleted session cannot receive or regain reminder data.');
+          }
+        }
+      };
+      reject();
+      // new_once reserves a future identity and new creates a fresh Session per
+      // delivery. Neither requires an existing Session at task creation time.
+      if (task.target.kind === 'session' && !await exists(targetId)) {
+        throw new DeletionError('MISSING_SESSION', 'A reminder targeting an existing session must have a live or stored session.');
+      }
+      reject(); // the existence query may have yielded to deletion admission
+    }
+    return method.apply(this, args);
+  });
+}
+
 export async function purgeOwnedScheduleRows(schedule, sessionId) {
   return schedule.serialize(async () => {
     const tasks = (await schedule.getDomain()).table('tasks');
-    let removed = 0;
-    for (const [key, task] of [...tasks.entries()]) {
-      if (task.sessionId === sessionId && await tasks.delete(key)) removed++;
+    const keys = [...tasks.entries()].filter(([, task]) => scheduleSessionId(task) === sessionId).map(([key]) => key);
+    // Use the v2 owner's atomic deleteMany boundary. It also notifies clients
+    // after an unknown-state backend error instead of hiding a partial write.
+    const removed = await schedule.removeRows(keys, 'Session reminder removal failed', true);
+    if ([...tasks.entries()].some(([, task]) => scheduleSessionId(task) === sessionId)) {
+      throw new DeletionError('SCHEDULE_REMAINS', 'Session-targeted reminder instructions or delivery history remain.');
     }
-    if ([...tasks.entries()].some(([, task]) => task.sessionId === sessionId)) {
-      throw new DeletionError('SCHEDULE_REMAINS', 'Session reminder instructions or delivery history remain.');
-    }
-    if (removed) { schedule.emitChanged(); schedule.runtime?.requestDrive(); }
-    return removed; // no completed Promise retains a deleted prompt/history
+    return removed;
   });
 }
 
@@ -161,8 +195,8 @@ export class RuntimeAdapter {
 
   async preflight() {
     // Windows uses the runtime's named semaphore; removing a POSIX lock inode
-    // would lose exclusion, so this first release deliberately refuses POSIX.
-    if (process.platform !== 'win32') throw new DeletionError('UNSUPPORTED_PLATFORM', 'This audited release supports Windows DSH 0.2.1-rc.5 only.');
+    // would lose exclusion, so this audited adapter deliberately refuses POSIX.
+    if (process.platform !== 'win32' || process.arch !== 'x64') throw new DeletionError('UNSUPPORTED_PLATFORM', 'This audited release supports Windows x64 / DSH 0.2.2-rc.1 only.');
     if (this.persistence.constructor.name !== 'JsonlSessionPersistence' || this.query.constructor.name !== 'SqliteSessionQueryEngine') {
       throw new DeletionError('UNSUPPORTED_BACKEND', 'This release requires the JSONL persistence and SQLite query backends.');
     }
@@ -200,11 +234,13 @@ export class RuntimeAdapter {
       const version = db.prepare('SELECT sqlite_version() AS version').get().version.split('.').map(Number);
       if (version[0] < 3 || version[0] === 3 && version[1] < 42) throw new DeletionError('UNSUPPORTED_INDEX', 'SQLite FTS secure-delete support is required.');
     });
-    requireMethods(this.schedule, ['serialize', 'getDomain', 'emitChanged', 'catalog'], 'reminder owner');
+    requireMethods(this.schedule, ['serialize', 'getDomain', 'emitChanged', 'catalog', 'removeRows'], 'v2 reminder owner');
     this.scheduleDomain = original(await this.schedule.getDomain());
     if (original(this.domains.get('schedule')) !== this.scheduleDomain) throw new DeletionError('UNSUPPORTED_SCHEDULE', 'Reminder domain ownership differs.');
-    requireMethods(this.scheduleDomain.unit, ['putRecord', 'deleteRecord'], 'reminder durable boundary');
-    requireMethods(this.scheduleDomain.table('tasks'), ['entries', 'delete', 'get'], 'reminder task table');
+    requireMethods(this.scheduleDomain.unit, ['putRecord', 'deleteRecord', 'deleteRecords'], 'reminder durable boundary');
+    requireMethods(this.scheduleDomain.table('tasks'), ['entries', 'deleteMany', 'get'], 'v2 reminder task table');
+    for (const [, task] of this.scheduleDomain.table('tasks').entries()) scheduleSessionId(task);
+    if (this.schedule.runtime) requireMethods(this.schedule.runtime, ['isExecutionActive', 'requestDrive'], 'reminder execution owner');
     this.cacheDomain = original(this.domains.get('session_projcache'));
     requireMethods(this.cacheDomain.unit, ['putRecord'], 'projection durable boundary');
     this.table = original(this.cache.requireTable());
@@ -217,10 +253,10 @@ export class RuntimeAdapter {
     const unit = original(domain.unit);
     if (this.fencedUnits.has(unit)) return;
     requireMethods(unit, ['putRecord'], `${name} durable boundary`);
-    const table = name === 'schedule' ? 'tasks' : 'sessions';
-    const owner = name === 'schedule' ? (_key, value) => value?.sessionId : key => key;
-    const validate = name === 'schedule' ? async id => this.isLive(id) || Boolean(await this.persistence.stat(id)) : undefined;
-    this.restorers.push(fenceOwnedRecordWrites(unit, table, owner, this.blocked, this.deleted, validate));
+    const restore = name === 'schedule'
+      ? fenceScheduleRecordWrites(unit, this.blocked, this.deleted, async id => this.isLive(id) || Boolean(await this.persistence.stat(id)))
+      : fenceOwnedRecordWrites(unit, 'sessions', key => key, this.blocked, this.deleted);
+    this.restorers.push(restore);
     this.fencedUnits.add(unit);
   }
 
@@ -417,6 +453,18 @@ export class RuntimeAdapter {
         if (jobs.list(id).some(job => job.owner === id && (job.status === 'running' || job.status === 'stopping'))) running(id, 'job');
       }
     }
+    // v2 standalone tasks may reserve a not-yet-delivered Session even when
+    // paused. Never delete that identity and let a later retry recreate it.
+    if (this.scheduleDomain) for (const [, task] of this.scheduleDomain.table('tasks').entries()) {
+      const targetId = scheduleSessionId(task);
+      if (selected.has(targetId) && (task.status === 'active' || this.schedule.runtime?.isExecutionActive(task.record.id))) {
+        running(targetId, 'schedule');
+      }
+      const pendingId = task.pendingDelivery?.targetSessionId;
+      if (selected.has(pendingId)) throw new DeletionError('SCHEDULE_PENDING',
+        'A reminder has a reserved delivery for this session. Delete or retarget that reminder before deleting the session.',
+        { sessionId: pendingId, taskId: task.record.id });
+    }
     const manager = this.subagents?.manager;
     if (manager) {
       if (!(manager.resident instanceof Map) || !(manager.materializations instanceof Set)) throw new DeletionError('UNSUPPORTED_RUNTIME', 'Unknown subagent activation ledger.');
@@ -458,8 +506,8 @@ export class RuntimeAdapter {
   sessionEntry(id) {
     const session = this.sessions.get(id);
     const entry = this.sessions.liveEntryFor(session);
-    if (entry.id !== id || entry.session !== session || entry.announcing || entry.appending) {
-      throw new DeletionError('UNSUPPORTED_LIFECYCLE', 'Cannot safely detach this Session publication.');
+    if (entry.id !== id || entry.session !== session || entry.announcement !== 'complete' || entry.appending || entry.detachRequested) {
+      throw new DeletionError('UNSUPPORTED_LIFECYCLE', 'Cannot safely detach this Session publication; its announcement must be complete and quiescent.');
     }
     return entry;
   }
@@ -701,7 +749,7 @@ export class RuntimeAdapter {
   }
 
   async verifyDeleted(id) {
-    if ((await this.schedule.catalog()).some(row => row.sessionId === id)) throw new DeletionError('SCHEDULE_REMAINS', 'Session reminder records remain.');
+    if ((await this.schedule.catalog()).some(row => scheduleSessionId(row) === id)) throw new DeletionError('SCHEDULE_REMAINS', 'Session-targeted reminder records remain.');
     if (this.isLive(id) || await this.persistence.stat(id) || await this.sessionPath(id) || this.table.get(id) !== undefined) {
       throw new DeletionError('DELETE_INCOMPLETE', 'Session records or projection cache still exist.');
     }

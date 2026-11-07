@@ -107,5 +107,5 @@ export async function apply(ctx, config = {}) {
     },
   });
   ctx.effect(() => async () => { plans.clear(); await engine.dispose(); }, 'sessionRecords.quiescentDeletion');
-  ctx.logger.info('dsh-session-delete-button active: Windows x64 / DSH 0.2.1-rc.5 adapter preflight passed. Running sessions are protected. No session was deleted during activation.');
+  ctx.logger.info('dsh-session-delete-button active: Windows x64 / DSH 0.2.2-rc.1 adapter preflight passed. Running sessions are protected. No session was deleted during activation.');
 }

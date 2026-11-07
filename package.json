@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-delete-button",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Permanently delete idle DeepSeek Harness sessions and their owned subagents; preserve project files and independent forks.",
   "type": "module",
   "license": "MIT",
@@ -15,7 +15,7 @@
   "keywords": ["deepseek-harness", "dsh", "dsh-plugin", "session-delete", "session-management"],
   "os": ["win32"],
   "cpu": ["x64"],
-  "engines": { "dsh": "0.2.1-rc.5", "node": ">=22.16.0" },
+  "engines": { "dsh": "0.2.2-rc.1", "node": ">=22.16.0" },
   "packageManager": "pnpm@11.28.5",
   "exports": {
     ".": "./index.js",
@@ -25,19 +25,23 @@
   },
   "files": [
     "index.js", "client.js", "core.js", "runtime-adapter.js", "remote-contract.js", "win32-delete.js",
-    "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md", "SECURITY.md", "LICENSE"
+    "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md", "COMPATIBILITY.md", "SECURITY.md", "LICENSE"
   ],
   "scripts": {
     "build": "node scripts/build-client.mjs",
     "check": "node scripts/verify-package.mjs",
-    "test": "node tests/client-ui.test.mjs && node tests/client-remote.test.mjs && node tests/deletion.test.mjs",
+    "test": "node tests/client-ui.test.mjs && node tests/client-remote.test.mjs && node tests/deletion.test.mjs && node tests/runtime-compat.test.mjs",
     "prepack": "node scripts/build-client.mjs && node scripts/verify-package.mjs"
   },
   "dependencies": {
-    "@deepseek-ai/cordis": "4.0.5",
-    "@deepseek-ai/dsh-typert-protocol": "0.2.1-rc.5",
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.1",
     "koffi": "3.1.1",
     "@koromix/koffi-win32-x64": "3.1.1"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-schedule": "0.2.2-rc.1",
+    "@deepseek-ai/dsh-session": "0.2.2-rc.1"
   },
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },

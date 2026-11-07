@@ -70,7 +70,7 @@ function hostFixture() {
   const calls=[], live=new Map(), entries=new Map(), stored=new Map(), pending=new Map(), writers=new Map(), openHandles=new Set(), activities=new Map();
   const sessions={
     get:id=>entries.get(id)?.session, list:()=>[...entries.values()].map(entry=>entry.session),
-    enter(session){const entry={id:session.id,session,announcing:false,appending:false};entries.set(session.id,entry);return()=>this.detachEntered(entry);},
+    enter(session){const entry={id:session.id,session,announcement:'complete',appending:false,detachRequested:false};entries.set(session.id,entry);return()=>this.detachEntered(entry);},
     liveEntryFor(session){const entry=entries.get(session?.id);assert(entry?.session===session,'exact Session required');return entry;},
     detachEntered(entry){assert.equal(entries.get(entry.id),entry);entries.delete(entry.id);calls.push(`detach:${entry.id}`);},
   };
@@ -175,6 +175,24 @@ test('changed lifecycle fails before stopping or removing records',async()=>{
     const plan=await f.engine.preview('main'); plan.identities[0].lifecycle='changed';
     await assert.rejects(f.engine.delete(plan,()=>true),{code:'PLAN_CHANGED'});
     assert(!f.calls.includes('close')); assert.equal(await exists(f.paths.get('main')),true);
+  }finally{await f.cleanup();}
+});
+test('changed owned-child parent requires fresh confirmation even when the family ids are unchanged',async()=>{
+  const f=await engineFixture();try{
+    const plan=await f.engine.preview('main');
+    (await f.adapter.records()).find(row=>row.header.id==='grand').header.parentSession='main';
+    await assert.rejects(f.engine.delete(plan,()=>true),{code:'PLAN_CHANGED'});
+    assert(!f.calls.includes('close'));assert.equal(await exists(f.paths.get('grand')),true);
+  }finally{await f.cleanup();}
+});
+test('shared attachment preservation does not read unrelated session transcripts',async()=>{
+  const f=await engineFixture();try{
+    const reads=[],prior=f.adapter.read;
+    f.adapter.read=async id=>{reads.push(id);return prior(id);};
+    f.adapter.removeAttachments=async digests=>{assert.equal(digests.size,0);return{files:0,bytes:0,kept:0};};
+    const result=await f.engine.delete(await f.engine.preview('main'),()=>true);
+    assert.equal(result.status,'deleted');assert.deepEqual(reads,['main','child','grand']);
+    assert(result.keptUnverifiedAttachments>0);assert.equal(await exists(f.paths.get('fork')),true);
   }finally{await f.cleanup();}
 });
 test('preview rejects a running target or owned descendant without stopping anything',async()=>{
@@ -341,10 +359,17 @@ test('independent fork work is never followed through manager ancestry or draine
   assert.equal(f.live.has('main'),false);assert.equal(f.live.has('child'),false);assert.equal(f.live.get('fork'),fork);assert.equal(f.live.get('fork-child'),forkChild);
   assert(f.calls.includes('drain-children:main:child'));assert(!f.calls.includes('dispose:fork'));assert(!f.calls.includes('dispose:fork-child'));
 });
-test('bare publication admission requires the exact quiet Session entry',()=>{
-  const f=hostFixture(),session=f.session('bare');f.entries.get('bare').announcing=true;
-  assert.throws(()=>f.adapter.checkClosable('bare'),{code:'UNSUPPORTED_LIFECYCLE'});f.entries.get('bare').announcing=false;f.entries.get('bare').appending=true;
-  assert.throws(()=>f.adapter.checkClosable('bare'),{code:'UNSUPPORTED_LIFECYCLE'});assert.equal(f.adapter.sessions.get('bare'),session);
+test('bare publication admission requires the exact completed quiet Session entry',()=>{
+  const f=hostFixture(),session=f.session('bare'),entry=f.entries.get('bare');
+  for(const announcement of ['pending','dispatching','failed',undefined]){
+    entry.announcement=announcement;
+    assert.throws(()=>f.adapter.checkClosable('bare'),{code:'UNSUPPORTED_LIFECYCLE'});
+  }
+  entry.announcement='complete';entry.appending=true;
+  assert.throws(()=>f.adapter.checkClosable('bare'),{code:'UNSUPPORTED_LIFECYCLE'});
+  entry.appending=false;entry.detachRequested=true;
+  assert.throws(()=>f.adapter.checkClosable('bare'),{code:'UNSUPPORTED_LIFECYCLE'});
+  entry.detachRequested=false;f.adapter.checkClosable('bare');assert.equal(f.adapter.sessions.get('bare'),session);
 });
 test('transaction fences existing wake/input/maintenance and owner jobs but leaves independent work alone',()=>{
   const f=hostFixture(),main=f.agent('main'),fork=f.agent('fork'),prior=main.send,restore=f.adapter.block(['main']);
@@ -375,20 +400,23 @@ test('resumeSessionId and low-level publication are fenced before startup, inclu
   }finally{gate.resolve();await f.adapter.dispose();}
 });
 
-test('inactive reminder prompts and delivery history are removed with the complete task row',async()=>{
+test('inactive v2 reminder prompts and delivery history are removed only for the target session',async()=>{
   const f=await fixture(); try{
     const values=new Map([
-      ['active',{sessionId:'main',record:{id:'active',prompt:'ACTIVE PRIVATE',active:true}}],
-      ['inactive',{sessionId:'main',record:{id:'inactive',prompt:'CURRENT PRIVATE',active:false},deliveryHistory:{records:[{prompt:'OLD PRIVATE'}]}}],
-      ['fork',{sessionId:'fork',record:{id:'fork',prompt:'KEEP FORK',active:false}}],
+      ['active',{target:{kind:'session',sessionId:'main'},record:{id:'active',prompt:'ACTIVE PRIVATE'},status:'active'}],
+      ['inactive',{target:{kind:'session',sessionId:'main'},record:{id:'inactive',prompt:'CURRENT PRIVATE'},status:'paused',deliveryHistory:{records:[{prompt:'OLD PRIVATE'}]}}],
+      ['fork',{target:{kind:'session',sessionId:'fork'},record:{id:'fork',prompt:'KEEP FORK'},status:'paused',involvedSessionIds:['main']}],
+      ['independent',{target:{kind:'new',create:{}},record:{id:'independent',prompt:'KEEP HOST TASK'},status:'active',involvedSessionIds:['main']}],
     ]);
     for(const [key,value]of values)await writeFile(join(f.root,key+'.json'),JSON.stringify(value));
-    const tasks={entries:()=>values.entries(),async delete(key){const path=join(f.root,key+'.json');safe(path);await rm(path);return values.delete(key);}};
+    const tasks={entries:()=>values.entries(),async deleteMany(keys){let removed=0;for(const key of keys){const path=join(f.root,key+'.json');safe(path);await rm(path);if(values.delete(key))removed++;}return removed;}};
     let chain=Promise.resolve();let changed=0;
-    const schedule={serialize(operation){const result=chain.then(operation);chain=result.catch(()=>undefined);return result;},async getDomain(){return{table:name=>{assert.equal(name,'tasks');return tasks;}};},emitChanged(){changed++;},runtime:{requestDrive(){}}};
+    const schedule={serialize(operation){const result=chain.then(operation);chain=result.catch(()=>undefined);return result;},async getDomain(){return{table:name=>{assert.equal(name,'tasks');return tasks;}};},
+      async removeRows(keys,_label,rearm){assert.equal(rearm,true);const removed=await tasks.deleteMany(keys);if(removed)changed++;return removed;}};
     assert.equal(await purgeOwnedScheduleRows(schedule,'main'),2);
     assert.equal(await exists(join(f.root,'active.json')),false);assert.equal(await exists(join(f.root,'inactive.json')),false);
-    assert.equal(await readFile(join(f.root,'fork.json'),'utf8'),JSON.stringify(values.get('fork')));assert.equal(changed,1);
+    for(const key of ['fork','independent'])assert.equal(await readFile(join(f.root,key+'.json'),'utf8'),JSON.stringify(values.get(key)));
+    assert.equal(changed,1);
   }finally{await f.cleanup();}
 });
 test('queued durable writes are rejected before memory reinsertion, not silently skipped',async()=>{

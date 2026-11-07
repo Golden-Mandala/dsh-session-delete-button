@@ -8,9 +8,9 @@ class Remote extends Service {
   get sessionRecords() { return this.ctx['remote.sessionRecords']; }
 }
 
-test('Cordis 4.0.5 rejects parent namespace access, permits injected child calls, and tears down on withdrawal', async t => {
+test('Cordis 4.1.0 rejects parent namespace access, permits injected child calls, and tears down on withdrawal', async t => {
   const cordisPackage = JSON.parse(await readFile(new URL(import.meta.resolve('@deepseek-ai/cordis/package.json')), 'utf8'));
-  assert.equal(cordisPackage.version, '4.0.5');
+  assert.equal(cordisPackage.version, '4.1.0');
 
   const root = new Context();
   t.after(() => root.fiber.dispose());
@@ -65,5 +65,5 @@ test('Cordis 4.0.5 rejects parent namespace access, permits injected child calls
   await consumer.dispose();
   assert.equal(injectedChild.fiber.uid, null);
   assert.equal(childTeardowns, 1);
-  t.diagnostic('Installed Cordis 4.0.5 reproduced the exact old inject error; injected prepare succeeded; namespace withdrawal ran child cleanup exactly once.');
+  t.diagnostic('Installed Cordis 4.1.0 reproduced the exact old inject error; injected prepare succeeded; namespace withdrawal ran child cleanup exactly once.');
 });

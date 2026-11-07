@@ -20,7 +20,8 @@ export function assertSessionId(id) {
 }
 
 export function lifecycle(header) {
-  return JSON.stringify([header.id, header.createdAt, header.cwd ?? null, header.origin ?? null]);
+  return JSON.stringify([header.id, header.version, header.createdAt, header.cwd ?? null,
+    header.origin ?? null, header.parentSession ?? null, header.isSeeded ?? false, header.delegationDepth ?? 0]);
 }
 
 /** Only owned subagents cascade. Independent forks are deliberately retained. */
@@ -255,8 +256,12 @@ export class SessionDeletionEngine {
         for (const digest of adapter.pendingAttachmentDigests(id)) removedRefs.add(digest);
       }
       const survivingRefs = new Set(adapter.protectedAttachmentDigests(selected));
-      let corpusComplete = true;
-      for (const record of after) {
+      const canCollectAttachments = adapter.attachmentCollectionSafe();
+      let corpusComplete = canCollectAttachments;
+      // The audited DSH store is shared across profiles and cannot prove exclusive
+      // ownership. Do not read every unrelated transcript just to retain the same
+      // objects anyway; report them as unverified instead of claiming exclusivity.
+      if (canCollectAttachments) for (const record of after) {
         if (selected.has(record.header.id)) continue;
         try { for (const digest of attachmentDigests(await adapter.read(record.header.id, signal))) survivingRefs.add(digest); }
         catch (error) { if (signal?.aborted) throw error; corpusComplete = false; }
@@ -264,7 +269,7 @@ export class SessionDeletionEngine {
       const orphans = new Set();
       for (const digest of removedRefs) {
         if (survivingRefs.has(digest)) keptSharedAttachments++;
-        else if (corpusComplete && adapter.attachmentCollectionSafe()) orphans.add(digest);
+        else if (corpusComplete && canCollectAttachments) orphans.add(digest);
         else keptUnverifiedAttachments++;
       }
       const extraTargets = [];

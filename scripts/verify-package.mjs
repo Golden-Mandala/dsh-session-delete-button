@@ -11,13 +11,13 @@ const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
 const runtimeFiles = [
   'package.json', 'index.js', 'client.js', 'core.js', 'runtime-adapter.js',
   'remote-contract.js', 'win32-delete.js', 'cordis.patch.yml', 'icon.svg',
-  'locale/en.json', 'locale/zh.json', 'README.md', 'SECURITY.md', 'LICENSE',
+  'locale/en.json', 'locale/zh.json', 'README.md', 'COMPATIBILITY.md', 'SECURITY.md', 'LICENSE',
 ];
 const sourceFiles = [
   'index.js', 'client-ui.js', 'client.js', 'core.js', 'runtime-adapter.js',
   'remote-contract.js', 'win32-delete.js', 'scripts/build-client.mjs',
   'scripts/verify-package.mjs', 'tests/client-ui.test.mjs',
-  'tests/client-remote.test.mjs', 'tests/deletion.test.mjs',
+  'tests/client-remote.test.mjs', 'tests/deletion.test.mjs', 'tests/runtime-compat.test.mjs',
 ];
 
 assert.equal(manifest.name, 'dsh-session-delete-button');
@@ -30,7 +30,7 @@ assert.deepEqual(manifest.repository, {
 });
 assert.equal(manifest.homepage, 'https://github.com/Golden-Mandala/dsh-session-delete-button#readme');
 assert.equal(manifest.bugs.url, 'https://github.com/Golden-Mandala/dsh-session-delete-button/issues');
-assert.equal(manifest.engines.dsh, '0.2.1-rc.5');
+assert.equal(manifest.engines.dsh, '0.2.2-rc.1');
 assert.deepEqual(manifest.os, ['win32']);
 assert.deepEqual(manifest.cpu, ['x64']);
 assert.equal(manifest.packageManager, 'pnpm@11.28.5');
@@ -38,16 +38,20 @@ assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml');
 assert.equal(manifest.dsh.client.platform, 'web');
 assert.deepEqual(manifest.dsh.client.external, ['@deepseek-ai/dsh-client-ui-primitives']);
 assert.deepEqual(manifest.dependencies, {
-  '@deepseek-ai/cordis': '4.0.5',
-  '@deepseek-ai/dsh-typert-protocol': '0.2.1-rc.5',
+  '@deepseek-ai/cordis': '4.1.0',
+  '@deepseek-ai/dsh-typert-protocol': '0.2.2-rc.1',
   koffi: '3.1.1',
   '@koromix/koffi-win32-x64': '3.1.1',
+});
+assert.deepEqual(manifest.devDependencies, {
+  '@deepseek-ai/dsh-schedule': '0.2.2-rc.1',
+  '@deepseek-ai/dsh-session': '0.2.2-rc.1',
 });
 assert.equal(manifest.exports['.'], './index.js');
 assert.equal(manifest.exports['./client'], './client.js');
 assert.deepEqual(manifest.files, [
   'index.js', 'client.js', 'core.js', 'runtime-adapter.js', 'remote-contract.js',
-  'win32-delete.js', 'cordis.patch.yml', 'locale/*.json', 'icon.svg', 'README.md', 'SECURITY.md', 'LICENSE',
+  'win32-delete.js', 'cordis.patch.yml', 'locale/*.json', 'icon.svg', 'README.md', 'COMPATIBILITY.md', 'SECURITY.md', 'LICENSE',
 ]);
 for (const file of [...runtimeFiles, 'client-ui.js', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.gitignore', '.gitattributes', 'SECURITY.md', '.github/workflows/check.yml']) {
   assert((await stat(join(root, file))).isFile(), `Missing required file: ${file}`);
