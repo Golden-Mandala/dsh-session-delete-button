@@ -30,7 +30,8 @@ assert.deepEqual(manifest.repository, {
 });
 assert.equal(manifest.homepage, 'https://github.com/Golden-Mandala/dsh-session-delete-button#readme');
 assert.equal(manifest.bugs.url, 'https://github.com/Golden-Mandala/dsh-session-delete-button/issues');
-assert.equal(manifest.engines.dsh, '0.2.2-rc.1');
+// DSH includes prereleases when matching ranges; exclude even the first 0.2.3 prerelease.
+assert.equal(manifest.engines.dsh, '>=0.2.2-rc.1 <0.2.3-0');
 assert.deepEqual(manifest.os, ['win32']);
 assert.deepEqual(manifest.cpu, ['x64']);
 assert.equal(manifest.packageManager, 'pnpm@11.28.5');

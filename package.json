@@ -15,7 +15,7 @@
   "keywords": ["deepseek-harness", "dsh", "dsh-plugin", "session-delete", "session-management"],
   "os": ["win32"],
   "cpu": ["x64"],
-  "engines": { "dsh": "0.2.2-rc.1", "node": ">=22.16.0" },
+  "engines": { "dsh": ">=0.2.2-rc.1 <0.2.3-0", "node": ">=22.16.0" },
   "packageManager": "pnpm@11.28.5",
   "exports": {
     ".": "./index.js",

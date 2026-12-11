@@ -196,7 +196,7 @@ export class RuntimeAdapter {
   async preflight() {
     // Windows uses the runtime's named semaphore; removing a POSIX lock inode
     // would lose exclusion, so this audited adapter deliberately refuses POSIX.
-    if (process.platform !== 'win32' || process.arch !== 'x64') throw new DeletionError('UNSUPPORTED_PLATFORM', 'This audited release supports Windows x64 / DSH 0.2.2-rc.1 only.');
+    if (process.platform !== 'win32' || process.arch !== 'x64') throw new DeletionError('UNSUPPORTED_PLATFORM', 'This adapter requires Windows x64.');
     if (this.persistence.constructor.name !== 'JsonlSessionPersistence' || this.query.constructor.name !== 'SqliteSessionQueryEngine') {
       throw new DeletionError('UNSUPPORTED_BACKEND', 'This release requires the JSONL persistence and SQLite query backends.');
     }

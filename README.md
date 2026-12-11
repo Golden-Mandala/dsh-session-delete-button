@@ -6,8 +6,8 @@
 
 在侧栏会话行的「归档」与「置顶」之间增加删除按钮。删除真实的本地会话日志、归属子代理记录、缓存和会话专属临时文件，**保留项目工作区和独立分叉**。
 
-> **兼容范围：Windows x64 / DSH `0.2.2-rc.1`。**
-> 这是针对该版本实现审查的适配器，不保证其它 DSH 版本、macOS、Linux 或 Windows ARM64 可用。不匹配的后端或生命周期会拒绝操作。
+> **宿主版本范围：Windows x64 / DSH `>=0.2.2-rc.1 <0.2.3-0`。**
+> 从 `0.2.2-rc.1` 到 `0.2.2` 正式版可以通过版本检查（包括 `0.2.2-rc.5`）。适配器的审查基线仍是 `0.2.2-rc.1`；启动时仍会检查后端、生命周期和索引结构。通过预检不代表后续版本的内部行为都已验证。
 >
 > **永久删除不可撤销，没有回收站。** 使用前请自行备份重要记录。文件移除并不等于 SSD、内存或备份的安全擦除。
 
@@ -22,16 +22,16 @@
 - 完整成功后自动关闭弹窗；失败或部分完成保留原因，不再弹出成功结果页。
 - 提供共用代理工具 `session_records`；代理删除仍必须取得真实用户的确认。
 
-## 从 1.0.0 升级到 1.1.0
+## 替换锁定单一 DSH 版本的旧包
 
-如果插件管理器提示旧版要求 DSH `0.2.1-rc.5`，**不要设置版本豁免或强制启用**。本版本精确适配 DSH `0.2.2-rc.1`，不声称兼容尚未审查的后续版本。
+如果插件管理器仍提示要求 DSH `0.2.1-rc.5` 或精确的 `0.2.2-rc.1`，说明正在使用旧包。**不要设置版本豁免或强制启用。**
 
-1. 等待正在执行的删除结束，在插件管理器停用并卸载 `dsh-session-delete-button@1.0.0`。
+1. 等待正在执行的删除结束，在插件管理器停用并卸载旧包。
 2. 安装本版本生成的 `.tgz`，或安装已构建且会长期保留的本地项目目录。
-3. 确认插件版本是 `1.1.0`、兼容性检查通过并已启用；如果预检拒绝，应排查原因而不是绕过检查。
+3. 本地修改沿用插件版本 `1.1.0`；请核对详情中的宿主版本范围，并确认预检通过且已启用。如果预检拒绝，应排查原因而不是绕过检查。
 4. 按宿主提示应用更改，刷新原有 DSH 页面。无需另开 Web 服务。
 
-直接重新安装 GitHub 仓库只会得到远程已有的内容；在维护者发布本次修改之前，请使用本地安装包，不要假定远程已有 `1.1.0` 标签。
+直接重新安装 GitHub 仓库只会得到远程已有的内容；在包含新版范围的提交发布前，请使用本地安装包。
 
 ### 本次修复与优化
 
@@ -166,7 +166,7 @@ dsh plugin --profile desktop remove dsh-session-delete-button
 
 **dsh-session-delete-button** permanently removes idle DeepSeek Harness sessions and their owned subagents. It keeps project workspaces, independent forks and unverified shared attachments. Running work is rejected rather than stopped for deletion.
 
-Audited target: **Windows x64 / DSH `0.2.2-rc.1`**. One explicit confirmation is required; successful deletion closes the dialog automatically. Partial failures stay visible. There is no recycle bin, and file deletion is not secure erasure.
+The manifest admits **Windows x64 / DSH `>=0.2.2-rc.1 <0.2.3-0`**. The audited baseline is `0.2.2-rc.1`; later builds in range must still pass runtime preflight and are not thereby audited. One explicit confirmation is required; successful deletion closes the dialog automatically. Partial failures stay visible. There is no recycle bin, and file deletion is not secure erasure.
 
 The repository includes the prebuilt Client entry, a shared strict wire contract, build/package checks and 67 isolated regression tests, including the official DSH 0.2.2-rc.1 SessionStore/Schedule APIs and Cordis 4.1.0. Dependencies are installed with scripts disabled. Independent Host-wide reminders and their saved history remain outside session-owned deletion. Do not run destructive tests against real session storage or enable multiple session-deletion plugins together.
 

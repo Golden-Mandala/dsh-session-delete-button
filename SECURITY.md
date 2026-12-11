@@ -14,7 +14,7 @@ Running sessions and their owned descendants are refused. Idle teardown does not
 
 In DSH 0.2.2-rc.1, reminder ownership follows `target.kind` and `target.sessionId`, not the acting/notification `involvedSessionIds`. Only tasks bound to the deleted Session are removed, through the Schedule owner's atomic batch. Independent Host-wide tasks, tasks targeting other Sessions, and their saved delivery history are preserved, including copies referring to the deleted Session. A pending reserved delivery blocks deletion rather than allowing the task to recreate a deleted identity later. The write fence permits legitimate not-yet-created `new_once` targets.
 
-The SessionStore announcement must be `complete` and quiescent before bare publication teardown. Unknown or older announcement layouts fail closed. The manifest deliberately pins one DSH prerelease; do not replace that constraint with a wildcard or grant a version exemption.
+The SessionStore announcement must be `complete` and quiescent before bare publication teardown. Unknown or older announcement layouts fail closed. The manifest admits the 0.2.2 series starting at rc.1, not 0.2.3 prereleases. A passing preflight is not an audit of changed behavior behind an unchanged API. Do not use a wildcard or grant a version exemption.
 
 ## Reporting a vulnerability
 
