@@ -359,6 +359,37 @@ test('independent fork work is never followed through manager ancestry or draine
   assert.equal(f.live.has('main'),false);assert.equal(f.live.has('child'),false);assert.equal(f.live.get('fork'),fork);assert.equal(f.live.get('fork-child'),forkChild);
   assert(f.calls.includes('drain-children:main:child'));assert(!f.calls.includes('dispose:fork'));assert(!f.calls.includes('dispose:fork-child'));
 });
+test('a session without owned children never requires a subagent teardown seam',async()=>{
+  // 0.2.2-rc.5 keeps drainDescendants only. With no owned child there is nothing
+  // to drain, so the seam must not block deleting an otherwise idle session.
+  const f=hostFixture(),main=f.agent('main');
+  f.adapter.subagents={async drainDescendants(){throw new Error('must not drain without owned children');}};
+  f.adapter.lastRecords=[main].map(agent=>({header:agent.session.header}));
+  const restore=f.adapter.block(['main']);
+  try{await f.adapter.stopAndClose(['main']);}finally{restore();}
+  assert.equal(f.live.has('main'),false);assert(!f.calls.some(call=>call.startsWith('drain')));
+});
+test('owned children drain through the root-scoped teardown of a release without drainChildren',async()=>{
+  const f=hostFixture(),main=f.agent('main'),child=f.agent('child');
+  child.session.header.parentSession='main';child.session.header.origin='subagent';
+  f.adapter.lastRecords=[main,child].map(agent=>({header:agent.session.header}));
+  let drained;
+  f.adapter.subagents={async drainDescendants(parents){drained=parents.map(parent=>parent.id);for(const id of ['child'])await f.adapter.handles.get(id)?.();}};
+  const restore=f.adapter.block(['main','child']);
+  try{await f.adapter.stopAndClose(['main','child']);}finally{restore();}
+  assert.deepEqual(drained,['main']);assert.equal(f.live.has('child'),false);
+});
+test('owned children without any teardown seam fail closed and remove nothing',async()=>{
+  const f=hostFixture(),main=f.agent('main'),child=f.agent('child');
+  child.session.header.parentSession='main';child.session.header.origin='subagent';
+  f.adapter.lastRecords=[main,child].map(agent=>({header:agent.session.header}));
+  f.adapter.subagents={};
+  await assert.rejects(f.adapter.stopAndClose(['main','child']),{code:'UNSUPPORTED_RUNTIME'});
+  assert.equal(f.live.get('main'),main);assert.equal(f.live.get('child'),child);
+  // Archive admission runs before the seam; the engine restores it on rollback.
+  // No lifecycle teardown may happen once the seam is known to be missing.
+  assert(!f.calls.some(call=>/^(dispose|close):/.test(call)));
+});
 test('bare publication admission requires the exact completed quiet Session entry',()=>{
   const f=hostFixture(),session=f.session('bare'),entry=f.entries.get('bare');
   for(const announcement of ['pending','dispatching','failed',undefined]){

@@ -627,12 +627,26 @@ export class RuntimeAdapter {
       await this.workspaces.archiveSession(id);
     }
     if (liveParents.length && this.subagents) {
-      requireMethods(this.subagents, ['drainChildren'], 'selected subagent teardown');
       const selected = new Set(ids);
+      const drains = [];
       for (const parent of liveParents) {
         if (this.agents.get(parent.id) !== parent) continue;
         const children = this.lastRecords.filter(({ header }) => selected.has(header.id) && header.origin === 'subagent' && header.parentSession === parent.id).map(({ header }) => header.id);
-        if (children.length) await this.subagents.drainChildren(parent, children);
+        if (children.length) drains.push({ parent, children });
+      }
+      // Demand a teardown seam only when owned in-tree work exists: a session
+      // without owned children is deletable on any release that changed it.
+      if (drains.length) {
+        if (typeof this.subagents.drainChildren === 'function') {
+          for (const { parent, children } of drains) await this.subagents.drainChildren(parent, children);
+        } else if (typeof this.subagents.drainDescendants === 'function') {
+          // 0.2.2-rc.5 replaced the per-parent child drain with a root-scoped tree
+          // drain. It acts only on exact roots, so a member parent is left alone and
+          // the later STILL_LIVE check fails closed instead of deleting.
+          await this.subagents.drainDescendants(drains.map(({ parent }) => parent));
+        } else {
+          throw new DeletionError('UNSUPPORTED_RUNTIME', 'Unsupported selected subagent teardown implementation. No session data was removed.');
+        }
       }
     }
     for (const id of [...ids].reverse()) {

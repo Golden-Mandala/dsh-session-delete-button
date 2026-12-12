@@ -28,13 +28,14 @@
 
 1. 等待正在执行的删除结束，在插件管理器停用并卸载旧包。
 2. 安装本版本生成的 `.tgz`，或安装已构建且会长期保留的本地项目目录。
-3. 本地修改沿用插件版本 `1.1.0`；请核对详情中的宿主版本范围，并确认预检通过且已启用。如果预检拒绝，应排查原因而不是绕过检查。
+3. 本版本为 `1.1.1`；请核对详情中的宿主版本范围，并确认预检通过且已启用。如果预检拒绝，应排查原因而不是绕过检查。
 4. 按宿主提示应用更改，刷新原有 DSH 页面。无需另开 Web 服务。
 
 直接重新安装 GitHub 仓库只会得到远程已有的内容；在包含新版范围的提交发布前，请使用本地安装包。
 
 ### 本次修复与优化
 
+- **1.1.1：修复无子会话时无法删除。** DSH `0.2.2-rc.5` 用根级 `drainDescendants(parents)` 取代了按父会话逐个排空的 `drainChildren(parent, children)`；旧代码在还没有确认是否存在归属子会话之前就要求 `drainChildren`，于是任何会话都会以 `unsupported-runtime` 失败。现在只有确实存在归属子会话时才要求排空接口，并优先使用 `drainChildren`、缺失时改用 `drainDescendants`；两种接口都不存在时仍然 fail closed，不删除任何数据。
 - 升级 Cordis 到 `4.1.0`、Typert Protocol 到 `0.2.2-rc.1`，同步锁文件和真实注入生命周期测试。
 - 适配新版提醒任务的 `target`：区分现有会话、预留新会话和每次新建会话，不再误用旧 `sessionId` 字段阻断正常提醒写入。
 - 通过提醒拥有者的原子批量接口清理专属任务；不因创建者/通知关联而误删独立宿主任务。
@@ -66,7 +67,7 @@ dsh plugin --profile desktop add github:Golden-Mandala/dsh-session-delete-button
 dsh plugin --profile desktop add file:C:/path/to/dsh-session-delete-button
 
 # 独立安装包
-dsh plugin --profile desktop add C:/path/to/dsh-session-delete-button-1.1.0.tgz
+dsh plugin --profile desktop add C:/path/to/dsh-session-delete-button-1.1.1.tgz
 ```
 
 安装后在插件管理器确认已经启用，按 DSH 提示应用配置并刷新页面。没有 CLI 的桌面环境请使用插件管理器；不要手工编辑 profile 的插件清单。
@@ -148,7 +149,7 @@ pnpm test
 pnpm pack --pack-destination artifacts
 ```
 
-打包前自动构建并检查，生成 `dsh-session-delete-button-1.1.0.tgz`。安装包只含运行入口、契约、适配器、元数据、图标、README 与许可证；**不含测试、开发脚本、依赖缓存、调试记录或会话历史**。GitHub 源码仓库则保留必要的测试、构建脚本和锁文件。
+打包前自动构建并检查，生成 `dsh-session-delete-button-1.1.1.tgz`。安装包只含运行入口、契约、适配器、元数据、图标、README 与许可证；**不含测试、开发脚本、依赖缓存、调试记录或会话历史**。GitHub 源码仓库则保留必要的测试、构建脚本和锁文件。
 
 将**本目录作为 GitHub 仓库根目录**上传，不要上传上一级开发工作区或安装的依赖目录。发布新版本时建议创建对应 tag，并让使用者固定已审查的 tag 或 commit；本项目不会自动创建提交、标签或推送。
 
